@@ -1,15 +1,95 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import axios from 'axios'
 import userIcon from '../public/auth-user.svg'
+import genderIcon from '../public/auth-gender.svg'
+import dateOfBirthIcon from '../public/auth-date-of-birth.svg'
 import emailIcon from '../public/auth-email.svg'
 import lockIcon from '../public/auth-lock.svg'
 import eyeIcon from '../public/auth-eye.svg'
 import eyeOffIcon from '../public/auth-eye-off.svg'
 import './Auth.css'
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+
+
 function Auth() {
-  const [mode, setMode] = useState('login')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const mode = searchParams.get('mode') === 'signup' ? 'signup' : 'login'
   const [showPassword, setShowPassword] = useState(false)
+  const [dateInputType, setDateInputType] = useState('text')
+  const [signup, setSignup] = useState({ data: null, role: '', subRole: '', error: '', submitting: false })
+  const [showSuccess, setShowSuccess] = useState(false)
+  const formRef = useRef(null)
   const isLogin = mode === 'login'
+  const signupStage = Boolean(signup.data)
+
+  function updateSignup(changes) {
+    setSignup((current) => ({ ...current, ...changes }))
+  }
+
+  useEffect(() => {
+    const animation = formRef.current?.animate(
+      [{ opacity: 0 }, { opacity: 1 }],
+      { duration: 580, easing: 'ease-out' },
+    )
+    return () => animation?.cancel()
+  }, [mode])
+
+  async function handleSignupSubmit(event) {
+    event.preventDefault()
+    if (isLogin) return
+    if (signupStage) {
+      await createAccount(signup.role, signup.role === 'team_member' ? signup.subRole : null)
+      return
+    }
+
+    const fields = Object.fromEntries(new FormData(event.currentTarget))
+    updateSignup({ error: '', submitting: true })
+
+    try {
+      await axios.post(`${API_URL}/api/auth/signup/verify-email`, fields)
+      updateSignup({ data: fields })
+    } catch (error) {
+      updateSignup({ error: error.response?.data?.message || 'Unable to verify your sign-up details.' })
+    } finally {
+      updateSignup({ submitting: false })
+    }
+  }
+
+  async function createAccount(role, subRole = null) {
+    if (!signup.data || signup.submitting) 
+      return
+
+    updateSignup({ error: '', submitting: true })
+
+    try {
+      await axios.post(`${API_URL}/api/auth/signup`, {
+        ...signup.data,
+        role,
+        sub_role: subRole,
+      })  
+      setShowSuccess(true)
+      setSignup({ data: null, role: '', subRole: '', error: '', submitting: false })
+      setSearchParams({ mode: 'login' })
+    } catch (error) {
+      updateSignup({ error: error.response?.data?.message || 'Unable to create your account.' })
+    } finally {
+      updateSignup({ submitting: false })
+    }
+  }
+
+  function handleRoleChange(event) {
+    const role = event.target.value
+    updateSignup({ role, subRole: '', error: '' })
+  }
+
+  function changeMode(nextMode) {
+    setSignup({ data: null, role: '', subRole: '', error: '', submitting: false })
+    if (nextMode !== 'login') 
+      setShowSuccess(false)
+    setSearchParams({ mode: nextMode })
+  }
 
   return (
     <main className="auth-page">
@@ -32,7 +112,7 @@ function Auth() {
                 role="tab"
                 aria-selected={isLogin}
                 className={isLogin ? 'is-active' : ''}
-                onClick={() => setMode('login')}
+                onClick={() => changeMode('login')}
               >
                 Login
               </button>
@@ -41,7 +121,7 @@ function Auth() {
                 role="tab"
                 aria-selected={!isLogin}
                 className={!isLogin ? 'is-active' : ''}
-                onClick={() => setMode('signup')}
+                onClick={() => changeMode('signup')}
               >
                 Sign Up
               </button>
@@ -49,11 +129,25 @@ function Auth() {
 
             <div className="auth-form-heading">
               <h2>{isLogin ? 'Welcome Back' : 'Create Your Account'}</h2>
-              <p>{isLogin ? 'Sign in to continue to Proj.io' : 'Sign up to get started with Proj.io'}</p>
+              <p>{isLogin ? 'Sign in to continue' : 'Sign up to get started'}</p>
             </div>
 
-            <form className="auth-form" onSubmit={(event) => event.preventDefault()}>
-              {!isLogin && (
+            <form
+              ref={formRef}
+              className={`auth-form${isLogin || signupStage ? ' auth-form-spaced' : ''}${signupStage ? ' auth-form-signup-role' : ''}`}
+              onSubmit={handleSignupSubmit}
+            >
+              {isLogin && showSuccess && (
+                <div
+                  className="auth-alert"
+                  role="status"
+                  aria-live="polite"
+                >
+                  Sign-up successful. Please log in.
+                </div>
+              )}
+
+              {!isLogin && !signupStage && (
                 <label className="auth-input">
                   <span className="auth-input-icon" aria-hidden="true">
                     <img src={userIcon} alt="" />
@@ -62,55 +156,144 @@ function Auth() {
                 </label>
               )}
 
-              <label className="auth-input">
-                <span className="auth-input-icon" aria-hidden="true">
-                  <img src={emailIcon} alt="" />
-                </span>
-                <input type="email" name="email" placeholder="Email Address" autoComplete="email" required />
-              </label>
+              {!isLogin && !signupStage && (
+                <label className="auth-input">
+                  <span className="auth-input-icon" aria-hidden="true">
+                    <img src={genderIcon} alt="" />
+                  </span>
+                  <select name="gender" defaultValue="" required aria-label="Gender">
+                    <option value="" disabled>Gender</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                  </select>
+                </label>
+              )}
 
-              <label className="auth-input">
-                <span className="auth-input-icon" aria-hidden="true">
-                  <img src={lockIcon} alt="" />
-                </span>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  name="password"
-                  placeholder="Password"
-                  autoComplete={isLogin ? 'current-password' : 'new-password'}
-                  required
-                />
-                <button
-                  type="button"
-                  className="auth-password-toggle"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  <img src={showPassword ? eyeIcon : eyeOffIcon} alt="" />
-                </button>
-              </label>
+              {!isLogin && !signupStage && (
+                <label className="auth-input">
+                  <span className="auth-input-icon" aria-hidden="true">
+                    <img src={dateOfBirthIcon} alt="" />
+                  </span>
+                  <input
+                    type={dateInputType}
+                    name="date_of_birth"
+                    placeholder="Date of Birth"
+                    autoComplete="bday"
+                    aria-label="Date of birth"
+                    onFocus={() => setDateInputType('date')}
+                    onBlur={(event) => {
+                      if (!event.target.value) setDateInputType('text')
+                    }}
+                    required
+                  />
+                </label>
+              )}
+
+              {(isLogin || !signupStage) && (
+                <label className="auth-input">
+                  <span className="auth-input-icon" aria-hidden="true">
+                    <img src={emailIcon} alt="" />
+                  </span>
+                  <input type="email" name="email" placeholder="Email Address" autoComplete="email" required />
+                </label>
+              )}
+
+              {(isLogin || !signupStage) && (
+                <label className="auth-input">
+                  <span className="auth-input-icon" aria-hidden="true">
+                    <img src={lockIcon} alt="" />
+                  </span>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    name="password"
+                    placeholder="Password"
+                    autoComplete={isLogin ? 'current-password' : 'new-password'}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="auth-password-toggle"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    <img src={showPassword ? eyeIcon : eyeOffIcon} alt="" />
+                  </button>
+                </label>
+              )}
+
+              {!isLogin && signupStage && (
+                <>
+                  <label className="auth-input auth-role-field">
+                    <span className="auth-input-icon" aria-hidden="true">
+                      <img src={userIcon} alt="" />
+                    </span>
+                    <select
+                      name="role"
+                      value={signup.role}
+                      onChange={handleRoleChange}
+                      disabled={signup.submitting}
+                      required
+                      aria-label="Role"
+                    >
+                      <option value="" disabled>Select role</option>
+                      <option value="team_lead">Team Lead</option>
+                      <option value="team_member">Team Member</option>
+                    </select>
+                  </label>
+
+                  <label className="auth-input auth-role-field">
+                    <span className="auth-input-icon" aria-hidden="true">
+                      <img src={userIcon} alt="" />
+                    </span>
+                    <select
+                      name="sub_role"
+                      value={signup.subRole}
+                      onChange={(event) => updateSignup({ subRole: event.target.value, error: '' })}
+                      disabled={signup.role !== 'team_member' || signup.submitting}
+                      required
+                      aria-label="Sub-role"
+                    >
+                      <option value="" disabled>Select sub-role</option>
+                      <option value="software_engineer">Software Engineer</option>
+                      <option value="qa_tester">QA Engineer</option>
+                    </select>
+                  </label>
+                </>
+              )}
+
+              {!isLogin && signup.error && (
+                <p className="auth-error" role="alert">{signup.error}</p>
+              )}
 
               {isLogin && (
                 <div className="auth-form-options">
-                  <label className="auth-remember">
-                    <input type="checkbox" name="remember" />
-                    <span>Remember me</span>
-                  </label>
-                  <button type="button" className="auth-forgot">
-                    Forgot password?
-                  </button>
                 </div>
               )}
 
-              <button type="submit" className="auth-submit">
-                {isLogin ? 'Login' : 'Create Account'}
-              </button>
+              {(isLogin || !signupStage) && (
+                <button type="submit" className="auth-submit" disabled={signup.submitting}>
+                  {signup.submitting ? 'Please wait...' : isLogin ? 'Login' : 'Continue'}
+                </button>
+              )}
+              {!isLogin && signupStage && (
+                <button
+                  type="submit"
+                  className="auth-submit"
+                  disabled={
+                    signup.submitting
+                    || !signup.role
+                    || (signup.role === 'team_member' && !signup.subRole)
+                  }
+                >
+                  {signup.submitting ? 'Please wait...' : 'Sign Up'}
+                </button>
+              )}
             </form>
 
             <p className="auth-switch">
               {isLogin ? "Don't have an account?" : 'Already have an account?'}
               {' '}
-              <button type="button" onClick={() => setMode(isLogin ? 'signup' : 'login')}>
+              <button type="button" onClick={() => changeMode(isLogin ? 'signup' : 'login')}>
                 {isLogin ? 'Sign up' : 'Login'}
               </button>
             </p>
