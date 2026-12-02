@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useDispatch } from 'react-redux'
 import axios from 'axios'
+import { setAccessToken } from '../src/features/authSlice.js'
 import userIcon from '../public/auth-user.svg'
 import genderIcon from '../public/auth-gender.svg'
 import dateOfBirthIcon from '../public/auth-date-of-birth.svg'
@@ -15,6 +17,8 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 function Auth() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
+  const dispatch = useDispatch()
   const mode = searchParams.get('mode') === 'signup' ? 'signup' : 'login'
   const [showPassword, setShowPassword] = useState(false)
   const [dateInputType, setDateInputType] = useState('text')
@@ -26,6 +30,26 @@ function Auth() {
 
   function updateSignup(changes) {
     setSignup((current) => ({ ...current, ...changes }))
+  }
+
+  async function handleLoginSubmit(event) {
+    event.preventDefault()
+    const { email, password } = Object.fromEntries(new FormData(event.currentTarget))
+    updateSignup({ error: '', submitting: true })
+
+    try {
+      const { data } = await axios.post(
+        `${API_URL}/api/auth/login`,
+        { email, password },
+        { withCredentials: true },
+      )
+      dispatch(setAccessToken(data.accessToken))
+      navigate('/dashboard')
+    } catch (error) {
+      updateSignup({ error: error.response?.data?.message || 'Unable to log in.' })
+    } finally {
+      updateSignup({ submitting: false })
+    }
   }
 
   useEffect(() => {
@@ -135,7 +159,7 @@ function Auth() {
             <form
               ref={formRef}
               className={`auth-form${isLogin || signupStage ? ' auth-form-spaced' : ''}${signupStage ? ' auth-form-signup-role' : ''}`}
-              onSubmit={handleSignupSubmit}
+              onSubmit={isLogin ? handleLoginSubmit : handleSignupSubmit}
             >
               {isLogin && showSuccess && (
                 <div
@@ -261,7 +285,7 @@ function Auth() {
                 </>
               )}
 
-              {!isLogin && signup.error && (
+              {signup.error && (
                 <p className="auth-error" role="alert">{signup.error}</p>
               )}
 
