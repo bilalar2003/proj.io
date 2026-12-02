@@ -1,5 +1,51 @@
 import bcrypt from 'bcrypt'
+import jwt from 'jsonwebtoken'
 import pool from '../config/db.js'
+
+export async function login(req, res) {
+  const { email, password } = req.body || {}
+  if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
+    return res.status(400).json({ message: 'Email and password are required.' })
+  }
+  if (!process.env.JWT_ACCESS_SECRET || !process.env.JWT_REFRESH_SECRET) {
+    console.error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be configured.')
+    return res.status(500).json({ message: 'Login is not configured.' })
+  }
+
+  try {
+    const result = await pool.query(
+      'SELECT id, email, password, role FROM users WHERE lower(email) = lower($1) LIMIT 1',
+      [email.trim()],
+    )
+    const user = result.rows[0]
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      return res.status(401).json({ message: 'Invalid email or password.' })
+    }
+
+    const accessToken = jwt.sign(
+      { sub: String(user.id), email: user.email, role: user.role },
+      process.env.JWT_ACCESS_SECRET,
+      { expiresIn: '15m' },
+    )
+    const refreshToken = jwt.sign(
+      { sub: String(user.id) },
+      process.env.JWT_REFRESH_SECRET,
+      { expiresIn: '7d' },
+    )
+
+    res.cookie('refreshToken', refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+      path: '/api/auth',
+    })
+    res.json({ accessToken })
+  } catch (error) {
+    console.error('Login failed:', error)
+    res.status(500).json({ message: 'Unable to log in.' })
+  }
+}
 
 export async function verifySignupEmail(req, res) {
   try {

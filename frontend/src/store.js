@@ -1,17 +1,14 @@
-import { configureStore, createSlice } from '@reduxjs/toolkit'
+import { configureStore } from '@reduxjs/toolkit'
+import authReducer from './features/authSlice.js'
 
-const authSlice = createSlice({
-  name: 'auth',
-  initialState: { accessToken: null },
-  reducers: {
-    setAccessToken: (state, action) => {
-      state.accessToken = action.payload
-    },
-    clearAccessToken: (state) => {
-      state.accessToken = null
-    },
-  },
+const store = configureStore({ 
+  reducer: { auth: authReducer } 
 })
 
-export const { setAccessToken, clearAccessToken } = authSlice.actions
-export default configureStore({ reducer: { auth: authSlice.reducer } })
+store.subscribe(() => {
+  const accessToken = store.getState().auth.accessToken
+  if (accessToken) localStorage.setItem('accessToken', accessToken)
+  else localStorage.removeItem('accessToken')
+})
+
+export default store
