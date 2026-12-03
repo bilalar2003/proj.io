@@ -1,7 +1,33 @@
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useDispatch } from 'react-redux'
+import { clearAccessToken } from '../src/features/authSlice.js'
 import './Dashboard.css'
 
 function Dashboard() {
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false)
+  const accountRef = useRef(null)
+  const dispatch = useDispatch()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (!isAccountMenuOpen) return
+
+    function handleOutsideClick(event) {
+      if (!accountRef.current?.contains(event.target)) {
+        setIsAccountMenuOpen(false)
+      }
+    }
+
+    document.addEventListener('pointerdown', handleOutsideClick)
+    return () => document.removeEventListener('pointerdown', handleOutsideClick)
+  }, [isAccountMenuOpen])
+
+  function handleLogout() {
+    dispatch(clearAccessToken())
+    navigate('/auth')
+  }
+
   return (
     <main className="dashboard-page">
       <aside className="dashboard-sidebar">
@@ -46,10 +72,23 @@ function Dashboard() {
             <h1>Welcome back, Bilal!</h1>
             <p>Here’s an overview of your workspace.</p>
           </div>
-          <button type="button" className="dashboard-user" aria-label="Bilal’s account">
-            <span className="dashboard-user-avatar">BA</span>
-            <span aria-hidden="true">⌄</span>
-          </button>
+          <div className="dashboard-account" ref={accountRef}>
+            <button
+              type="button"
+              className="dashboard-user"
+              aria-label="Bilal’s account"
+              aria-expanded={isAccountMenuOpen}
+              onClick={() => setIsAccountMenuOpen((isOpen) => !isOpen)}
+            >
+              <span className="dashboard-user-avatar">BA</span>
+              <span aria-hidden="true">⌄</span>
+            </button>
+            {isAccountMenuOpen && (
+              <div className="dashboard-account-menu">
+                <button type="button" onClick={handleLogout}>Log out</button>
+              </div>
+            )}
+          </div>
         </header>
 
         <div className="dashboard-stats">
@@ -108,7 +147,7 @@ function Dashboard() {
             <header className="dashboard-panel-header">
               <div className="dashboard-panel-title">
                 <span className="dashboard-panel-hash">#</span>
-                <h2>Recent Messages</h2>
+                <h2>Channels</h2>
               </div>
               <span className="dashboard-panel-link">View Channel <b>→</b></span>
             </header>
