@@ -175,12 +175,12 @@
 }
 
 .dashboard-content { min-width: 0; overflow: hidden; padding: 30px 28px 20px; color: #111; animation: home-fade-in 650ms ease-out both; }
-.dashboard-header, .dashboard-panel-header, .dashboard-panel-title, .dashboard-stat-card,
+.dashboard-header, .dashboard-stat-card,
 .dashboard-team-summary, .dashboard-project-summary, .dashboard-message, .dashboard-task-row {
   display: flex;
   align-items: center;
 }
-.dashboard-header, .dashboard-panel-header { justify-content: space-between; }
+.dashboard-header { justify-content: space-between; }
 .dashboard-header { margin-bottom: 22px; }
 .dashboard-header h1 { margin: 0; color: #000; font-size: clamp(26px, 2.5vw, 36px); letter-spacing: -1px; }
 .dashboard-header p { margin: 6px 0 0; color: #626671; font-size: 19px; }
@@ -191,7 +191,7 @@
 .dashboard-account-menu button { width: 100%; padding: 5px 8px; border: 0; border-radius: 5px; background: none; color: #111; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 .dashboard-account-menu button:hover { background: #f0f1f4; }
 .dashboard-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.dashboard-stat-card, .dashboard-panel { min-width: 0; border: 1px solid #e3e5e9; border-radius: 17px; background: #fff; }
+.dashboard-stat-card { min-width: 0; border: 1px solid #e3e5e9; border-radius: 17px; background: #fff; }
 .dashboard-stat-card { min-height: 116px; gap: 16px; padding: 14px; }
 .dashboard-stat-icon, .dashboard-team-image, .dashboard-project-image, .dashboard-message-icon {
   display: grid;
@@ -209,33 +209,28 @@
 .dashboard-stat-card strong { font-size: 32px; line-height: 1.1; }
 .dashboard-stat-card > div span, .dashboard-team-details span, .dashboard-project-details span,
 .dashboard-message > div span { color: #626671; font-size: 17px; }
-.dashboard-stat-hash, .dashboard-panel-hash { color: #111; font-size: 40px; font-weight: 700; }
+.dashboard-stat-hash { color: #111; font-size: 40px; font-weight: 700; }
 .dashboard-stat-folder { color: #111; transform: scale(1.5); }
-.dashboard-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; margin-top: 24px; }
-.dashboard-panel { min-height: 160px; padding: 18px; }
-.dashboard-panel-header { margin-bottom: 16px; }
-.dashboard-panel-title { gap: 12px; }
-.dashboard-panel-title img { width: 26px; height: 26px; }
-.dashboard-panel-title h2 { margin: 0; color: #000; font-size: 20px; }
-.dashboard-panel-link { color: #424650; font-size: 15px; white-space: nowrap; }
-.dashboard-panel-link b { margin-left: 5px; font-size: 20px; }
 .dashboard-team-summary, .dashboard-project-summary { gap: 16px; }
+.dashboard-team-summary + .dashboard-team-summary { padding-top: 16px; border-top: 1px solid #e3e5e9; }
 .dashboard-team-image { width: 90px; height: 90px; border-radius: 15px; }
 .dashboard-team-image img { width: 52px; height: 52px; }
 .dashboard-team-details { flex: 1; gap: 5px; }
 .dashboard-team-details strong, .dashboard-project-details strong, .dashboard-message strong { font-size: 19px; }
 .dashboard-team-details small, .dashboard-priority-high, .dashboard-priority-medium { border-radius: 20px; padding: 5px 12px; }
-.dashboard-team-details small { align-self: flex-start; background: #f0f1f4; color: #424650; }
+.dashboard-team-details small { align-self: flex-start; background: #f0f1f4; color: #424650; text-transform: capitalize; }
 .dashboard-team-members { border-left: 1px solid #e3e5e9; padding-left: 22px; color: #626671; white-space: nowrap; }
 .dashboard-member-avatars { display: flex; margin-bottom: 10px; }
 .dashboard-member-avatars span { display: grid; width: 36px; height: 36px; margin-left: -5px; place-items: center; border: 2px solid #fff; border-radius: 50%; background: #eef0f3; color: #222; font-weight: 600; }
 .dashboard-member-avatars span:first-child { margin-left: 0; }
 .dashboard-message-icon { width: 64px; height: 64px; margin-right: 16px; border-radius: 50%; color: #111; font-size: 34px; font-weight: 700; }
-.dashboard-message-time { display: flex; align-items: center; gap: 10px; margin-left: auto; color: #626671; white-space: nowrap; }
+.dashboard-message-time { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-left: auto; color: #626671; font-size: 13px; white-space: nowrap; }
+.dashboard-message-time time { font-size: 12px; }
 .dashboard-message-time i { width: 11px; height: 11px; border-radius: 50%; background: #1684f8; }
 .dashboard-project-image { width: 76px; height: 72px; border-radius: 15px; }
 .dashboard-project-folder { width: 48px; height: 35px; border-radius: 6px; background: #111; clip-path: polygon(0 15%, 40% 15%, 50% 28%, 100% 28%, 100% 100%, 0 100%); }
 .dashboard-project-details { flex: 1; gap: 5px; }
+.dashboard-project-details small { color: #626671; font-size: 14px; }
 .dashboard-project-status, .dashboard-priority-high, .dashboard-priority-medium { font-size: 14px; font-weight: 600; white-space: nowrap; }
 .dashboard-project-status { border-radius: 20px; padding: 7px 14px; background: #e2f1ff; color: #1684f8; }
 .dashboard-task-list { display: grid; gap: 8px; }
@@ -244,6 +239,10 @@
 .dashboard-task-row > span:nth-child(2) { flex: 1; }
 .dashboard-priority-high { background: #fde4e4; color: #cb3333; }
 .dashboard-priority-medium { background: #fff0d4; color: #b67300; }
+.dashboard-priority-low, .dashboard-priority-normal, .dashboard-task-status { border-radius: 20px; padding: 5px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; text-transform: capitalize; }
+.dashboard-priority-low { background: #e2f1ff; color: #1684f8; }
+.dashboard-priority-normal, .dashboard-task-status { background: #f0f1f4; color: #424650; }
+.dashboard-priority-urgent { border-radius: 20px; padding: 5px 10px; background: #cb3333; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; text-transform: capitalize; }
 
 @media (max-width: 600px) {
   .dashboard-page {
@@ -257,8 +256,6 @@
   .dashboard-stat-icon img { width: 30px; height: 30px; }
   .dashboard-stat-card strong { font-size: 26px; }
   .dashboard-stat-card > div span { font-size: 14px; }
-  .dashboard-panels { grid-template-columns: 1fr; gap: 14px; margin-top: 20px; }
-  .dashboard-panel { padding: 16px; }
   .dashboard-team-members { display: none; }
   .dashboard-member-avatars span { width: 30px; height: 30px; }
   .dashboard-team-image { width: 72px; height: 72px; }
@@ -294,5 +291,4 @@
 @media (max-width: 1000px) and (min-width: 601px) {
   .dashboard-content { overflow: auto; padding: 26px 20px; }
   .dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dashboard-panels { grid-template-columns: 1fr; }
 }

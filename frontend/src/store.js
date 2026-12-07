@@ -7,8 +7,10 @@ const store = configureStore({
 
 store.subscribe(() => {
   const accessToken = store.getState().auth.accessToken
-  if (accessToken) localStorage.setItem('accessToken', accessToken)
-  else localStorage.removeItem('accessToken')
+  if (accessToken) 
+    localStorage.setItem('accessToken', accessToken)
+  else 
+    localStorage.removeItem('accessToken')
 })
 
 export default store
