@@ -1,6 +1,7 @@
 import express from 'express'
 import cors from 'cors'
 import authRoutes from './routes/authRoutes.js'
+import dashboardRoutes from './routes/dashboardRoutes.js'
 import logger from './middleware/logger.js'
 
 const app = express()
@@ -15,5 +16,6 @@ app.use(cors({
 app.use(logger)
 app.use(express.json()) // parses request body.
 app.use('/api/auth', authRoutes)
+app.use('/api/dashboard', dashboardRoutes)
 
 export default app
