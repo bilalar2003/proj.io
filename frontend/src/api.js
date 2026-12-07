@@ -1,4 +1,5 @@
 import axios from 'axios'
+import store from './store.js'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000',
@@ -6,7 +7,7 @@ const api = axios.create({
 })
 
 export function protectedRequest(url, config = {}) {
-  const accessToken = window.localStorage.getItem('accessToken')
+  const accessToken = store.getState().auth.accessToken
   if (!accessToken) return Promise.reject(new Error('Authentication required.'))
 
   return api.request({

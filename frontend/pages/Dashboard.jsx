@@ -2,13 +2,53 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import { clearAccessToken } from '../src/features/authSlice.js'
+import { protectedRequest } from '../src/api.js'
 import './Dashboard.css'
+
+function DashboardPanelAction({ hasItems, viewLabel, createLabel }) {
+  return (
+    <button
+      type="button"
+      className={hasItems
+        ? 'dashboard-panel-link'
+        : 'home-button home-button-primary home-button-large dashboard-create-button'}
+    >
+      {hasItems ? viewLabel : createLabel}
+      <b aria-hidden="true">{hasItems ? '→' : '+'}</b>
+    </button>
+  )
+}
 
 function Dashboard() {
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false)
+  const [dashboard, setDashboard] = useState(null)
+  const [dashboardError, setDashboardError] = useState('')
   const accountRef = useRef(null)
   const dispatch = useDispatch()
   const navigate = useNavigate()
+  const nameParts = dashboard?.userName?.trim().split(/\s+/).filter(Boolean) || []
+  const firstName = nameParts[0] || ''
+  const initials = nameParts.length > 1
+    ? `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`.toUpperCase()
+    : firstName.slice(0, 1).toUpperCase()
+
+  useEffect(() => {
+    let isMounted = true
+
+    protectedRequest('/api/dashboard/home')
+      .then(({ data }) => {
+        if (isMounted) setDashboard(data)
+      })
+      .catch((error) => {
+        if (isMounted) {
+          setDashboardError(error.response?.data?.message || 'Unable to load dashboard data.')
+        }
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   useEffect(() => {
     if (!isAccountMenuOpen) return
@@ -69,18 +109,18 @@ function Dashboard() {
       <section className="dashboard-content" aria-label="Home dashboard">
         <header className="dashboard-header">
           <div>
-            <h1>Welcome back, Bilal!</h1>
+            <h1>Welcome back{firstName ? `, ${firstName}` : ''}!</h1>
             <p>Here’s an overview of your workspace.</p>
           </div>
           <div className="dashboard-account" ref={accountRef}>
             <button
               type="button"
               className="dashboard-user"
-              aria-label="Bilal’s account"
+              aria-label={dashboard?.userName ? `${dashboard.userName}’s account` : 'Account'}
               aria-expanded={isAccountMenuOpen}
               onClick={() => setIsAccountMenuOpen((isOpen) => !isOpen)}
             >
-              <span className="dashboard-user-avatar">BA</span>
+              <span className="dashboard-user-avatar">{initials}</span>
               <span aria-hidden="true">⌄</span>
             </button>
             {isAccountMenuOpen && (
@@ -91,28 +131,31 @@ function Dashboard() {
           </div>
         </header>
 
+        {!dashboard && !dashboardError && <p className="dashboard-empty">Loading dashboard...</p>}
+        {dashboardError && <p className="dashboard-empty" role="alert">{dashboardError}</p>}
+
         <div className="dashboard-stats">
           <article className="dashboard-stat-card">
             <span className="dashboard-stat-icon">
               <img src="/info-roles.svg" alt="" />
             </span>
-            <div><strong>1</strong><span>Teams</span></div>
+            <div><strong>{dashboard?.teamCount ?? '—'}</strong><span>Teams</span></div>
           </article>
           <article className="dashboard-stat-card">
             <span className="dashboard-stat-icon dashboard-stat-hash">#</span>
-            <div><strong>1</strong><span>Channels</span></div>
+            <div><strong>{dashboard?.channelCount ?? '—'}</strong><span>Channels</span></div>
           </article>
           <article className="dashboard-stat-card">
             <span className="dashboard-stat-icon">
               <span className="dashboard-projects-icon dashboard-stat-folder" />
             </span>
-            <div><strong>1</strong><span>Projects</span></div>
+            <div><strong>{dashboard?.projectCount ?? '—'}</strong><span>Projects</span></div>
           </article>
           <article className="dashboard-stat-card">
             <span className="dashboard-stat-icon">
               <span className="dashboard-tasks-icon" />
             </span>
-            <div><strong>2</strong><span>Tasks</span></div>
+            <div><strong>{dashboard?.taskCount ?? '—'}</strong><span>Tasks</span></div>
           </article>
         </div>
 
@@ -123,24 +166,38 @@ function Dashboard() {
                 <img src="/info-roles.svg" alt="" />
                 <h2>Your Team</h2>
               </div>
-              <span className="dashboard-panel-link">View Team <b>→</b></span>
+              {dashboard && (
+                <DashboardPanelAction
+                  hasItems={dashboard.teams.length > 0}
+                  viewLabel="View Team"
+                  createLabel="Create Team"
+                />
+              )}
             </header>
-            <div className="dashboard-team-summary">
-              <div className="dashboard-team-image">
-                <img src="/info-roles.svg" alt="" />
-              </div>
-              <div className="dashboard-team-details">
-                <strong>Dev Team</strong>
-                <span>Software Development</span>
-                <small>Team Lead</small>
-              </div>
-              <div className="dashboard-team-members">
-                <div className="dashboard-member-avatars">
-                  <span>BA</span><span>●</span><span>●</span><span>+1</span>
+            {dashboard?.teams.length === 0 && <p className="dashboard-empty">No teams yet.</p>}
+            {dashboard?.teams.map((team) => (
+              <div className="dashboard-team-summary" key={team.id}>
+                <div className="dashboard-team-image">
+                  <img src="/info-roles.svg" alt="" />
                 </div>
-                <span>3 members</span>
+                <div className="dashboard-team-details">
+                  <strong>{team.name}</strong>
+                  <span>{team.description || 'No description available.'}</span>
+                  <small>{team.yourRole.replace('_', ' ')}</small>
+                </div>
+                <div className="dashboard-team-members">
+                  <div className="dashboard-member-avatars">
+                    {team.members.slice(0, 3).map((member) => (
+                      <span key={member.id} title={member.name}>
+                        {member.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()}
+                      </span>
+                    ))}
+                    {team.members.length > 3 && <span>+{team.members.length - 3}</span>}
+                  </div>
+                  <span>{team.members.length} members</span>
+                </div>
               </div>
-            </div>
+            ))}
           </article>
 
           <article className="dashboard-panel">
@@ -149,16 +206,42 @@ function Dashboard() {
                 <span className="dashboard-panel-hash">#</span>
                 <h2>Channels</h2>
               </div>
-              <span className="dashboard-panel-link">View Channel <b>→</b></span>
+              {dashboard && (
+                <DashboardPanelAction
+                  hasItems={dashboard.channels.length > 0}
+                  viewLabel="View Channel"
+                  createLabel="Create Channel"
+                />
+              )}
             </header>
-            <div className="dashboard-message">
-              <span className="dashboard-message-icon">#</span>
-              <div>
-                <strong>general</strong>
-                <span>Welcome to the channel!</span>
-              </div>
-              <span className="dashboard-message-time">2m ago <i /></span>
-            </div>
+            {dashboard?.channels.length === 0 && <p className="dashboard-empty">No channels yet.</p>}
+            {dashboard?.channels.map((channel) => (
+              channel.latestMessages.length
+                ? channel.latestMessages.map((message) => (
+                  <div className="dashboard-message" key={`${channel.id}-${message.id}`}>
+                    <span className="dashboard-message-icon">#</span>
+                    <div>
+                      <strong>{channel.name}</strong>
+                      <span>{message.message}</span>
+                    </div>
+                    <span className="dashboard-message-time">
+                      <span>{message.createdBy}</span>
+                      <time dateTime={message.createdAt}>
+                        {new Date(message.createdAt).toLocaleString()}
+                      </time>
+                    </span>
+                  </div>
+                ))
+                : (
+                  <div className="dashboard-message" key={channel.id}>
+                    <span className="dashboard-message-icon">#</span>
+                    <div>
+                      <strong>{channel.name}</strong>
+                      <span>No messages yet.</span>
+                    </div>
+                  </div>
+                )
+            ))}
           </article>
 
           <article className="dashboard-panel">
@@ -167,18 +250,27 @@ function Dashboard() {
                 <span className="dashboard-projects-icon" />
                 <h2>Your Projects</h2>
               </div>
-              <span className="dashboard-panel-link">View All <b>→</b></span>
+              {dashboard && (
+                <DashboardPanelAction
+                  hasItems={dashboard.projects.length > 0}
+                  viewLabel="View All"
+                  createLabel="Create Project"
+                />
+              )}
             </header>
-            <div className="dashboard-project-summary">
-              <div className="dashboard-project-image">
-                <span className="dashboard-project-folder" />
+            {dashboard?.projects.length === 0 && <p className="dashboard-empty">No projects yet.</p>}
+            {dashboard?.projects.map((project) => (
+              <div className="dashboard-project-summary" key={project.id}>
+                <div className="dashboard-project-image">
+                  <span className="dashboard-project-folder" />
+                </div>
+                <div className="dashboard-project-details">
+                  <strong>{project.name}</strong>
+                  <span>{project.description || 'No description available.'}</span>
+                  <small>{project.team?.name || 'No team assigned.'}</small>
+                </div>
               </div>
-              <div className="dashboard-project-details">
-                <strong>proj.io</strong>
-                <span>Project management platform</span>
-              </div>
-              <span className="dashboard-project-status">In Progress</span>
-            </div>
+            ))}
           </article>
 
           <article className="dashboard-panel">
@@ -187,20 +279,23 @@ function Dashboard() {
                 <span className="dashboard-tasks-icon" />
                 <h2>Your Tasks</h2>
               </div>
-              <span className="dashboard-panel-link">View All <b>→</b></span>
+              {dashboard && (
+                <DashboardPanelAction
+                  hasItems={dashboard.tasks.length > 0}
+                  viewLabel="View All"
+                  createLabel="Create Task"
+                />
+              )}
             </header>
-            <div className="dashboard-task-list">
-              <div className="dashboard-task-row">
-                <span className="dashboard-task-check" />
-                <span>Fix navbar responsiveness</span>
-                <small className="dashboard-priority-high">High</small>
+            {dashboard?.tasks.length === 0 && <p className="dashboard-empty">No tasks yet.</p>}
+            {dashboard?.tasks.map((task) => (
+              <div className="dashboard-task-row" key={task.id}>
+                <span className="dashboard-task-check" aria-hidden="true" />
+                <span>{task.title}</span>
+                <small className={`dashboard-priority-${task.priority}`}>{task.priority}</small>
+                <small className="dashboard-task-status">{task.status.replace('_', ' ')}</small>
               </div>
-              <div className="dashboard-task-row">
-                <span className="dashboard-task-check" />
-                <span>Update database schema</span>
-                <small className="dashboard-priority-medium">Medium</small>
-              </div>
-            </div>
+            ))}
           </article>
         </div>
       </section>
