@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import { clearAccessToken } from '../src/features/authSlice.js'
 import { api, protectedRequest } from '../src/api.js'
+import ParticleBackground from '../src/particleBackground.jsx'
 import './Dashboard.css'
 
 let dashboardRequest
@@ -124,7 +125,8 @@ function Dashboard() {
       </aside>
 
       <section className="dashboard-content" aria-label="Home dashboard">
-        <header className="dashboard-header">
+        <ParticleBackground />
+        <header className="dashboard-header dashboard-panel">
           <div>
             <h1>Welcome back{firstName ? `, ${firstName}` : ''}!</h1>
             <p>Here’s an overview of your workspace.</p>

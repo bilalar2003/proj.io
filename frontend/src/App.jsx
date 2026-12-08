@@ -1,16 +1,22 @@
 import { useEffect, useRef } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useSelector } from 'react-redux'
+import { loadSlim } from '@tsparticles/slim'
+import { ParticlesProvider } from '@tsparticles/react'
 import Home from '../pages/Home.jsx'
 import Auth from '../pages/Auth.jsx'
 import Features from '../pages/Features.jsx'
 import Dashboard from '../pages/Dashboard.jsx'
 
+const initializeParticles = (engine) => loadSlim(engine)
+
 function App() {
   return (
-    <BrowserRouter>
-      <AppRoutes />
-    </BrowserRouter>
+    <ParticlesProvider init={initializeParticles}>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </ParticlesProvider>
   )
 }
 
