@@ -2,8 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import { clearAccessToken } from '../src/features/authSlice.js'
-import { protectedRequest } from '../src/api.js'
+import { api, protectedRequest } from '../src/api.js'
 import './Dashboard.css'
+
+let dashboardRequest
+
+function getDashboard() {
+  if (!dashboardRequest) {
+    dashboardRequest = protectedRequest('/api/dashboard/home').finally(() => {
+      dashboardRequest = null
+    })
+  }
+  return dashboardRequest
+}
 
 function DashboardPanelAction({ hasItems, viewLabel, createLabel }) {
   return (
@@ -35,7 +46,7 @@ function Dashboard() {
   useEffect(() => {
     let isMounted = true
 
-    protectedRequest('/api/dashboard/home')
+    getDashboard()
       .then(({ data }) => {
         if (isMounted) setDashboard(data)
       })
@@ -63,9 +74,15 @@ function Dashboard() {
     return () => document.removeEventListener('pointerdown', handleOutsideClick)
   }, [isAccountMenuOpen])
 
-  function handleLogout() {
-    dispatch(clearAccessToken())
-    navigate('/auth')
+  async function handleLogout() {
+    try {
+      await api.post('/api/auth/logout')
+    } catch (error) {
+      console.error('Logout request failed:', error)
+    } finally {
+      dispatch(clearAccessToken())
+      navigate('/auth')
+    }
   }
 
   return (
