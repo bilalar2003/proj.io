@@ -47,6 +47,16 @@ export async function login(req, res) {
   }
 }
 
+export function logout(req, res) {
+  res.clearCookie('refreshToken', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/api/auth',
+  })
+  res.status(200).json({ message: 'Logged out.' })
+}
+
 export async function verifySignupEmail(req, res) {
   try {
     const { email } = req.body
