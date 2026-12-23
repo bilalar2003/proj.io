@@ -185,7 +185,8 @@
 .dashboard-header { justify-content: space-between; min-height: 0; margin-bottom: 22px; }
 .dashboard-header h1 { margin: 0; color: #000; font-size: clamp(26px, 2.5vw, 36px); letter-spacing: -1px; }
 .dashboard-header p { margin: 6px 0 0; color: #626671; font-size: 19px; }
-.dashboard-account { position: relative; }
+.dashboard-account { position: relative; display: flex; align-items: center; gap: 10px; }
+.dashboard-user-role { padding: 10px 14px; border: 1px solid #e3e5e9; border-radius: 17px; background: rgba(255, 255, 255, 0.82); color: #000; font-size: 14px; white-space: nowrap; }
 .dashboard-user { display: flex; align-items: center; gap: 12px; border: 0; background: none; color: #111; font: inherit; cursor: pointer; }
 .dashboard-user-avatar { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: #111; color: #fff; font-size: 15px; }
 .dashboard-account-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 1; min-width: 100px; padding: 3px; border: 1px solid #e3e5e9; border-radius: 8px; background: #fff; box-shadow: 0 4px 12px #0000001a; }

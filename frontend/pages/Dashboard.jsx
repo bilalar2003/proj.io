@@ -43,6 +43,9 @@ function Dashboard() {
   const initials = nameParts.length > 1
     ? `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`.toUpperCase()
     : firstName.slice(0, 1).toUpperCase()
+  const roleLabel = dashboard?.userRole
+    ?.replace(/_/g, ' ')
+    .replace(/\b\w/g, (letter) => letter.toUpperCase())
 
   useEffect(() => {
     let isMounted = true
@@ -132,6 +135,7 @@ function Dashboard() {
             <p>Here’s an overview of your workspace.</p>
           </div>
           <div className="dashboard-account" ref={accountRef}>
+            {roleLabel && <span className="dashboard-user-role">{roleLabel}</span>}
             <button
               type="button"
               className="dashboard-user"
