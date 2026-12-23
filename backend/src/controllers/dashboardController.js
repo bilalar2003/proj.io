@@ -37,6 +37,7 @@ export async function getHomeDashboard(req, res) {
        )
        SELECT
          (SELECT name FROM users WHERE id = $1) AS "userName",
+           (SELECT role FROM users WHERE id = $1) AS "userRole",
          (SELECT count(*)::int FROM accessible_teams) AS "teamCount",
          COALESCE((
            SELECT json_agg(
