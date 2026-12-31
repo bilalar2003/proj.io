@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import { clearAccessToken } from '../src/features/authSlice.js'
 import { api, protectedRequest } from '../src/api.js'
 import ParticleBackground from '../src/particleBackground.jsx'
+import CreateProjectModal from '../modals/CreateProjectModal.jsx'
 import './Dashboard.css'
 
 let dashboardRequest
@@ -17,13 +18,14 @@ function getDashboard() {
   return dashboardRequest
 }
 
-function DashboardPanelAction({ hasItems, viewLabel, createLabel }) {
+function DashboardPanelAction({ hasItems, viewLabel, createLabel, onCreate }) {
   return (
     <button
       type="button"
       className={hasItems
         ? 'dashboard-panel-link'
         : 'home-button home-button-primary home-button-large dashboard-create-button'}
+      onClick={onCreate}
     >
       {hasItems ? viewLabel : createLabel}
       <b aria-hidden="true">{hasItems ? '→' : '+'}</b>
@@ -33,6 +35,9 @@ function DashboardPanelAction({ hasItems, viewLabel, createLabel }) {
 
 function Dashboard() {
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false)
+  const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false)
+  const [notification, setNotification] = useState('')
+  const [isNotificationClosing, setIsNotificationClosing] = useState(false)
   const [dashboard, setDashboard] = useState(null)
   const [dashboardError, setDashboardError] = useState('')
   const accountRef = useRef(null)
@@ -46,6 +51,27 @@ function Dashboard() {
   const roleLabel = dashboard?.userRole
     ?.replace(/_/g, ' ')
     .replace(/\b\w/g, (letter) => letter.toUpperCase())
+  const closeCreateProject = useCallback(() => setIsCreateProjectOpen(false), [])
+
+  function handleProjectCreated(project) {
+    setDashboard((current) => ({
+      ...current,
+      projectCount: current.projectCount + 1,
+      projects: [project, ...current.projects],
+    }))
+    setIsNotificationClosing(false)
+    setNotification('Project created successfully.')
+  }
+
+  useEffect(() => {
+    if (!notification) return
+    const fadeOutTimer = window.setTimeout(() => setIsNotificationClosing(true), 4820)
+    const clearTimer = window.setTimeout(() => setNotification(''), 5000)
+    return () => {
+      window.clearTimeout(fadeOutTimer)
+      window.clearTimeout(clearTimer)
+    }
+  }, [notification])
 
   useEffect(() => {
     let isMounted = true
@@ -91,6 +117,14 @@ function Dashboard() {
 
   return (
     <main className="dashboard-page">
+      {notification && (
+        <div
+          className={`dashboard-notification${isNotificationClosing ? ' is-closing' : ''}`}
+          role="status"
+        >
+          {notification}
+        </div>
+      )}
       <aside className="dashboard-sidebar">
         <div className="dashboard-brand">
           <span className="dashboard-brand-mark" aria-hidden="true">
@@ -187,7 +221,7 @@ function Dashboard() {
             <header className="dashboard-panel-header">
               <div className="dashboard-panel-title">
                 <img src="/info-roles.svg" alt="" />
-                <h2>Your Team</h2>
+                <h2>Your Teams</h2>
               </div>
               {dashboard && (
                 <DashboardPanelAction
@@ -275,9 +309,12 @@ function Dashboard() {
               </div>
               {dashboard && (
                 <DashboardPanelAction
-                  hasItems={dashboard.projects.length > 0}
+                  hasItems={dashboard.projects.length > 0 || dashboard.userRole !== 'team_lead'}
                   viewLabel="View All"
                   createLabel="Create Project"
+                  onCreate={dashboard.userRole === 'team_lead' && dashboard.projects.length === 0
+                    ? () => setIsCreateProjectOpen(true)
+                    : undefined}
                 />
               )}
             </header>
@@ -285,7 +322,9 @@ function Dashboard() {
             {dashboard?.projects.map((project) => (
               <div className="dashboard-project-summary" key={project.id}>
                 <div className="dashboard-project-image">
-                  <span className="dashboard-project-folder" />
+                  <svg className="dashboard-project-folder" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M7 12a3 3 0 0 1 3-3h10l4 4h14a3 3 0 0 1 3 3v20a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V12Z" />
+                  </svg>
                 </div>
                 <div className="dashboard-project-details">
                   <strong>{project.name}</strong>
@@ -322,6 +361,9 @@ function Dashboard() {
           </article>
         </div>
       </section>
+      {isCreateProjectOpen && (
+        <CreateProjectModal onClose={closeCreateProject} onCreated={handleProjectCreated} />
+      )}
     </main>
   )
 }
