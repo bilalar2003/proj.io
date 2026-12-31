@@ -1,5 +1,6 @@
 import express from 'express'
 import cors from 'cors'
+import cookieParser from 'cookie-parser'
 import authRoutes from './routes/authRoutes.js'
 import dashboardRoutes from './routes/dashboardRoutes.js'
 import projectRoutes from './routes/projectRoutes.js'
@@ -16,6 +17,7 @@ app.use(cors({
 
 app.use(logger)
 app.use(express.json()) // parses request body.
+app.use(cookieParser())
 app.use('/api/auth', authRoutes)
 app.use('/api/dashboard', dashboardRoutes)
 app.use('/api/projects', projectRoutes)

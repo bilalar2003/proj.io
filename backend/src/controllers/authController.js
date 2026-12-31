@@ -2,6 +2,19 @@ import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import pool from '../config/db.js'
 
+function refreshCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/api/auth',
+  }
+}
+
+function clearRefreshCookie(res) {
+  res.clearCookie('refreshToken', refreshCookieOptions())
+}
+
 export async function login(req, res) {
   const { email, password } = req.body || {}
   if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
@@ -34,11 +47,8 @@ export async function login(req, res) {
     )
 
     res.cookie('refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      ...refreshCookieOptions(),
       maxAge: 7 * 24 * 60 * 60 * 1000,
-      path: '/api/auth',
     })
     res.json({ accessToken })
   } catch (error) {
@@ -47,13 +57,49 @@ export async function login(req, res) {
   }
 }
 
+export async function refresh(req, res) {
+  const refreshToken = req.cookies?.refreshToken
+  if (!refreshToken) {
+    return res.status(401).json({ message: 'Refresh token is required.' })
+  }
+  if (!process.env.JWT_ACCESS_SECRET || !process.env.JWT_REFRESH_SECRET) {
+    console.error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be configured.')
+    return res.status(500).json({ message: 'Token refresh is not configured.' })
+  }
+
+  let payload
+  try {
+    payload = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET)
+  } catch {
+    clearRefreshCookie(res)
+    return res.status(401).json({ message: 'Refresh token is invalid or expired.' })
+  }
+
+  try {
+    const result = await pool.query(
+      'SELECT id, email, role FROM users WHERE id = $1 LIMIT 1',
+      [payload.sub],
+    )
+    const user = result.rows[0]
+    if (!user) {
+      clearRefreshCookie(res)
+      return res.status(401).json({ message: 'Refresh token is invalid or expired.' })
+    }
+
+    const accessToken = jwt.sign(
+      { sub: String(user.id), email: user.email, role: user.role },
+      process.env.JWT_ACCESS_SECRET,
+      { expiresIn: '15m' },
+    )
+    res.json({ accessToken })
+  } catch (error) {
+    console.error('Token refresh failed:', error)
+    res.status(500).json({ message: 'Unable to refresh access token.' })
+  }
+}
+
 export function logout(req, res) {
-  res.clearCookie('refreshToken', {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/api/auth',
-  })
+  clearRefreshCookie(res)
   res.status(200).json({ message: 'Logged out.' })
 }
 
