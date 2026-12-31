@@ -192,6 +192,10 @@
 .dashboard-account-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 1; min-width: 100px; padding: 3px; border: 1px solid #e3e5e9; border-radius: 8px; background: #fff; box-shadow: 0 4px 12px #0000001a; }
 .dashboard-account-menu button { width: 100%; padding: 5px 8px; border: 0; border-radius: 5px; background: none; color: #111; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 .dashboard-account-menu button:hover { background: #f0f1f4; }
+.dashboard-notification { position: fixed; top: 24px; left: 50%; z-index: 110; padding: 12px 18px; border: 1px solid #1f7a44; border-radius: 10px; background: #e7f7ed; color: #155d35; font-size: 14px; box-shadow: 0 8px 24px #0002; transform: translateX(-50%); animation: dashboard-notification-fade-in 180ms ease-out both; }
+.dashboard-notification.is-closing { animation: dashboard-notification-fade-out 180ms ease-in both; }
+@keyframes dashboard-notification-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dashboard-notification-fade-out { from { opacity: 1; } to { opacity: 0; } }
 .dashboard-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .dashboard-stat-card { min-width: 0; border: 1px solid #e3e5e9; border-radius: 17px; background: rgba(255, 255, 255, 0.82); }
 .dashboard-stat-card { min-height: 116px; gap: 16px; padding: 14px; }
@@ -230,7 +234,7 @@
 .dashboard-message-time time { font-size: 12px; }
 .dashboard-message-time i { width: 11px; height: 11px; border-radius: 50%; background: #1684f8; }
 .dashboard-project-image { width: 76px; height: 72px; border-radius: 15px; }
-.dashboard-project-folder { width: 48px; height: 35px; border-radius: 6px; background: #111; clip-path: polygon(0 15%, 40% 15%, 50% 28%, 100% 28%, 100% 100%, 0 100%); }
+.dashboard-project-folder { width: 48px; height: 48px; color: #111; }
 .dashboard-project-details { flex: 1; gap: 5px; }
 .dashboard-project-details small { color: #626671; font-size: 14px; }
 .dashboard-project-status, .dashboard-priority-high, .dashboard-priority-medium { font-size: 14px; font-weight: 600; white-space: nowrap; }

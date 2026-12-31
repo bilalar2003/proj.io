@@ -1,0 +1,21 @@
+.project-modal-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: #0008; animation: project-modal-fade-in 180ms ease-out both; }
+.project-modal-backdrop.is-closing { animation: project-modal-fade-out 180ms ease-in both; pointer-events: none; }
+.project-modal { width: min(520px, 100%); max-height: calc(100vh - 40px); padding: 20px; border: 1px solid #e3e5e9; border-radius: 17px; background: #fff; color: #111; box-shadow: 0 20px 60px #0004; animation: project-modal-slide-in 180ms ease-out both; }
+.project-modal-backdrop.is-closing .project-modal { animation: project-modal-fade-out 180ms ease-in both; }
+.project-modal-header, .project-modal-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.project-modal-header { margin-bottom: 12px; }
+.project-modal-header h2 { margin: 0; font-size: 24px; }
+.project-modal-header button { border: 0; background: none; font-size: 28px; }
+.project-modal form { display: grid; gap: 8px; }
+.project-modal label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.project-modal input, .project-modal textarea, .project-modal select { width: 100%; border: 1px solid #cfd2d8; border-radius: 8px; background: #fff; color: #111; font: inherit; padding: 8px 10px; transition: opacity 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease; }
+.project-modal input:focus, .project-modal textarea:focus, .project-modal select:focus { border-color: #111; background: #fafafa; box-shadow: 0 0 0 3px #1111; outline: none; }
+.project-modal input:disabled, .project-modal textarea:disabled, .project-modal select:disabled { opacity: 0.65; }
+.project-modal textarea { height: 68px; resize: none; }
+.project-modal-actions { justify-content: flex-end; margin-top: 4px; }
+.project-modal-error { font-size: 14px; }
+.project-modal-error { color: #a12626; }
+
+@keyframes project-modal-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes project-modal-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes project-modal-slide-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
