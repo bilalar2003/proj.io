@@ -5,6 +5,7 @@ import { clearAccessToken } from '../src/features/authSlice.js'
 import { api, protectedRequest } from '../src/api.js'
 import ParticleBackground from '../src/particleBackground.jsx'
 import CreateProjectModal from '../modals/CreateProjectModal.jsx'
+import CreateTeamModal from '../modals/CreateTeamModal.jsx'
 import './Dashboard.css'
 
 let dashboardRequest
@@ -36,6 +37,7 @@ function DashboardPanelAction({ hasItems, viewLabel, createLabel, onCreate }) {
 function Dashboard() {
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false)
   const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false)
+  const [isCreateTeamOpen, setIsCreateTeamOpen] = useState(false)
   const [notification, setNotification] = useState('')
   const [isNotificationClosing, setIsNotificationClosing] = useState(false)
   const [dashboard, setDashboard] = useState(null)
@@ -52,6 +54,12 @@ function Dashboard() {
     ?.replace(/_/g, ' ')
     .replace(/\b\w/g, (letter) => letter.toUpperCase())
   const closeCreateProject = useCallback(() => setIsCreateProjectOpen(false), [])
+  const closeCreateTeam = useCallback(() => setIsCreateTeamOpen(false), [])
+
+  function showNotification(message) {
+    setIsNotificationClosing(false)
+    setNotification(message)
+  }
 
   function handleProjectCreated(project) {
     setDashboard((current) => ({
@@ -59,8 +67,21 @@ function Dashboard() {
       projectCount: current.projectCount + 1,
       projects: [project, ...current.projects],
     }))
-    setIsNotificationClosing(false)
-    setNotification('Project created successfully.')
+    showNotification('Project created successfully.')
+  }
+
+  function handleTeamCreated({ team, projectId }) {
+    setDashboard((current) => ({
+      ...current,
+      teamCount: current.teamCount + 1,
+      teams: [team, ...current.teams],
+      projects: current.projects.map((project) => (
+        String(project.id) === projectId
+          ? { ...project, team: { id: team.id, name: team.name } }
+          : project
+      )),
+    }))
+    showNotification('Team created successfully.')
   }
 
   useEffect(() => {
@@ -196,23 +217,23 @@ function Dashboard() {
             <span className="dashboard-stat-icon">
               <img src="/info-roles.svg" alt="" />
             </span>
-            <div><strong>{dashboard?.teamCount ?? '—'}</strong><span>Teams</span></div>
+            <div><strong>{dashboard?.teamCount ?? '—'}</strong><span>{dashboard?.teamCount === 1 ? 'Team' : 'Teams'}</span></div>
           </article>
           <article className="dashboard-stat-card">
             <span className="dashboard-stat-icon dashboard-stat-hash">#</span>
-            <div><strong>{dashboard?.channelCount ?? '—'}</strong><span>Channels</span></div>
+            <div><strong>{dashboard?.channelCount ?? '—'}</strong><span>{dashboard?.channelCount === 1 ? 'Channel' : 'Channels'}</span></div>
           </article>
           <article className="dashboard-stat-card">
             <span className="dashboard-stat-icon">
               <span className="dashboard-projects-icon dashboard-stat-folder" />
             </span>
-            <div><strong>{dashboard?.projectCount ?? '—'}</strong><span>Projects</span></div>
+            <div><strong>{dashboard?.projectCount ?? '—'}</strong><span>{dashboard?.projectCount === 1 ? 'Project' : 'Projects'}</span></div>
           </article>
           <article className="dashboard-stat-card">
             <span className="dashboard-stat-icon">
               <span className="dashboard-tasks-icon" />
             </span>
-            <div><strong>{dashboard?.taskCount ?? '—'}</strong><span>Tasks</span></div>
+            <div><strong>{dashboard?.taskCount ?? '—'}</strong><span>{dashboard?.taskCount === 1 ? 'Task' : 'Tasks'}</span></div>
           </article>
         </div>
 
@@ -225,9 +246,12 @@ function Dashboard() {
               </div>
               {dashboard && (
                 <DashboardPanelAction
-                  hasItems={dashboard.teams.length > 0}
-                  viewLabel="View Team"
+                  hasItems={dashboard.teams.length > 0 || dashboard.userRole !== 'team_lead'}
+                  viewLabel="View Teams"
                   createLabel="Create Team"
+                  onCreate={dashboard.userRole === 'team_lead' && dashboard.teams.length === 0
+                    ? () => setIsCreateTeamOpen(true)
+                    : undefined}
                 />
               )}
             </header>
@@ -251,7 +275,7 @@ function Dashboard() {
                     ))}
                     {team.members.length > 3 && <span>+{team.members.length - 3}</span>}
                   </div>
-                  <span>{team.members.length} members</span>
+                  <span>{team.members.length} {team.members.length === 1 ? 'member' : 'members'}</span>
                 </div>
               </div>
             ))}
@@ -266,7 +290,7 @@ function Dashboard() {
               {dashboard && (
                 <DashboardPanelAction
                   hasItems={dashboard.channels.length > 0}
-                  viewLabel="View Channel"
+                  viewLabel="View Channels"
                   createLabel="Create Channel"
                 />
               )}
@@ -310,7 +334,7 @@ function Dashboard() {
               {dashboard && (
                 <DashboardPanelAction
                   hasItems={dashboard.projects.length > 0 || dashboard.userRole !== 'team_lead'}
-                  viewLabel="View All"
+                  viewLabel="View Projects"
                   createLabel="Create Project"
                   onCreate={dashboard.userRole === 'team_lead' && dashboard.projects.length === 0
                     ? () => setIsCreateProjectOpen(true)
@@ -344,7 +368,7 @@ function Dashboard() {
               {dashboard && (
                 <DashboardPanelAction
                   hasItems={dashboard.tasks.length > 0}
-                  viewLabel="View All"
+                  viewLabel="View Tasks"
                   createLabel="Create Task"
                 />
               )}
@@ -363,6 +387,9 @@ function Dashboard() {
       </section>
       {isCreateProjectOpen && (
         <CreateProjectModal onClose={closeCreateProject} onCreated={handleProjectCreated} />
+      )}
+      {isCreateTeamOpen && (
+        <CreateTeamModal onClose={closeCreateTeam} onCreated={handleTeamCreated} />
       )}
     </main>
   )
