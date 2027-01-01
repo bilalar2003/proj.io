@@ -12,9 +12,20 @@
 .project-modal input:focus, .project-modal textarea:focus, .project-modal select:focus { border-color: #111; background: #fafafa; box-shadow: 0 0 0 3px #1111; outline: none; }
 .project-modal input:disabled, .project-modal textarea:disabled, .project-modal select:disabled { opacity: 0.65; }
 .project-modal textarea { height: 68px; resize: none; }
-.project-modal-actions { justify-content: flex-end; margin-top: 4px; }
+.project-modal-actions { justify-content: flex-end; margin-top: 16px; }
 .project-modal-error { font-size: 14px; }
 .project-modal-error { color: #a12626; }
+.team-dropdown-field { position: relative; display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.team-dropdown-status { margin: 0; padding: 8px 10px; border: 1px solid #cfd2d8; border-radius: 8px; color: #626671; font-weight: 400; }
+.team-dropdown-select { width: 100%; min-height: 38px; display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid #cfd2d8; border-radius: 8px; background: #fff; color: #626671; font: inherit; font-weight: 400; text-align: left; }
+.team-dropdown-select > span:last-child { display: grid; width: 18px; height: 18px; flex: 0 0 18px; place-items: center; line-height: 1; }
+.team-dropdown-select:focus { border-color: #111; box-shadow: 0 0 0 3px #1111; outline: none; }
+.team-dropdown-list { position: absolute; top: 100%; right: 0; left: 0; z-index: 2; max-height: 96px; overflow-y: auto; border: 1px solid #cfd2d8; border-radius: 8px; background: #fff; box-shadow: 0 8px 18px #0002; }
+.team-dropdown-row { width: 100%; min-height: 32px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 10px; border: 0; border-bottom: 1px solid #eceef1; background: #fff; color: #111; font: inherit; font-weight: 400; text-align: left; }
+.team-dropdown-row:last-child { border-bottom: 0; }
+.team-dropdown-row:hover { background: #f7f7f7; }
+.team-dropdown-checkbox { width: 18px; height: 18px; flex: 0 0 18px; border: 1px solid #cfd2d8; border-radius: 4px; background: #fff; }
+.team-dropdown-row.is-selected .team-dropdown-checkbox { border-color: #111; background: #111; }
 
 @keyframes project-modal-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes project-modal-fade-out { from { opacity: 1; } to { opacity: 0; } }
